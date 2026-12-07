@@ -57,6 +57,20 @@ Then add one daily wrapper script per repository, plus the weekly prune and mont
 
 [duplicacy-container](https://github.com/GeiserX/duplicacy-container), [duplicacy-exporter](https://github.com/GeiserX/duplicacy-exporter), [duplicacy-ha](https://github.com/GeiserX/duplicacy-ha), [duplicacy-mcp](https://github.com/GeiserX/duplicacy-mcp), [Duplicacy](https://duplicacy.com).
 
+## Support this project
+
+**Disclosure.** The hosting and storage links below are affiliate links: if you sign up through them, the maintainer earns a commission at no extra cost to you.
+
+- [Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB): 20% off your first plan (code `ZETQINFOOMAB`) for a Linux VPS to run scheduled backups or an offsite S3 target.
+- [Railway](https://railway.com?referralCode=QfZlHJ): $20 starter credit for managed Docker and Git hosting.
+- [pCloud](https://partner.pcloud.com/r/159820): encrypted cloud storage and WebDAV backup target (free 10 GB tier, lifetime and recurring plans).
+
+See all active offers and ways to support GeiserX at [geiserx.github.io/referrals](https://geiserx.github.io/referrals/).
+
+[CashPilot](https://github.com/GeiserX/CashPilot) is a self-hosted dashboard that runs passive-income apps on idle machines. Earnings depend on your country, ISP and hardware, and its sign-up links are referral links that support GeiserX projects too.
+
+A star on GitHub helps other people find the project. Direct support is open on [GitHub Sponsors](https://github.com/sponsors/geiserx), [Patreon](https://www.patreon.com/geiser) and [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
+
 ## License
 
 [GPL-3.0-or-later](https://github.com/GeiserX/duplicacy-cli-cron/blob/main/LICENSE)
