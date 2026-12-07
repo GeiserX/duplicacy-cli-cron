@@ -62,8 +62,8 @@ Then add one daily wrapper script per repository, plus the weekly prune and mont
 **Disclosure.** The hosting and storage links below are affiliate links: if you sign up through them, the maintainer earns a commission at no extra cost to you.
 
 - [Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB): 20% off your first plan (code `ZETQINFOOMAB`) for a Linux VPS to run scheduled backups or an offsite S3 target.
-- [Railway](https://railway.com?referralCode=QfZlHJ): $20 starter credit for managed Docker and Git hosting.
-- [pCloud](https://partner.pcloud.com/r/159820): encrypted cloud storage and WebDAV backup target (free 10 GB tier, lifetime and recurring plans).
+- [Railway](https://railway.com?referralCode=QfZlHJ): $20 starter credit for managed Docker deployments from GitHub.
+- [pCloud](https://partner.pcloud.com/r/159820): encrypted cloud storage (up to 10 GB free, lifetime and recurring plans). Duplicacy reaches it over WebDAV, which needs its own storage URL: the bundled `config/config-s3.sh` sets up S3 only.
 
 See all active offers and ways to support GeiserX at [geiserx.github.io/referrals](https://geiserx.github.io/referrals/).
 
