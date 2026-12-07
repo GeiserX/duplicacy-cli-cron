@@ -43,7 +43,7 @@ RUN CGO_ENABLED=0 go build -o /duplicacy ./duplicacy
 # which still trusts the eMudhra intermediates on every notification it sends.
 RUN CGO_ENABLED=0 GOBIN=/ go install github.com/containrrr/shoutrrr/shoutrrr@v0.8.0
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG TARGETARCH
 
