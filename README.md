@@ -61,6 +61,7 @@ Then add one daily wrapper script per repository, plus the weekly prune and mont
 
 If you are setting up off-site backups, these tools and discounts pair well with duplicacy-cli-cron:
 
+- **[Unraid](https://unraid.net/pricing?via=b4de8c)** — NAS and Docker/VM OS for your homelab server; duplicacy-cli-cron backs up its shares and boot USB, and installs from the Community Applications tab via `GeiserX/docker-templates`.
 - **[pCloud](https://partner.pcloud.com/r/159820)** — encrypted cloud storage with lifetime plans, an off-site target for your Duplicacy backups over WebDAV (the bundled `config/config-s3.sh` sets up S3 only).
 - **[Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB)** — a Linux VPS to run scheduled backups or an off-site S3 target; **up to 20% off** your first 12+ month plan (code `ZETQINFOOMAB`).
 - **[CashPilot](https://github.com/GeiserX/CashPilot)** — another project by the same author: a self-hosted dashboard that puts idle homelab hardware to work.
