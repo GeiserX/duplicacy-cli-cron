@@ -4,7 +4,7 @@
 Docker container that runs Duplicacy CLI backups on a cron schedule to S3-compatible storage with AES-256-GCM encryption, automatic pruning, integrity checks, and Telegram notifications via Shoutrrr.
 
 ## Tech Stack
-- Shell (Bash scripts)
+- Shell (POSIX sh run by BusyBox; the image has no bash)
 - Duplicacy CLI (backup engine)
 - Docker (Alpine-based, multi-arch: amd64, arm64, armv7)
 - Shoutrrr (notifications)
@@ -19,7 +19,9 @@ docker build -t duplicacy-cli-cron .
 docker-compose up -d
 
 # Run tests
-cd tests && ./run-tests.sh
+bats tests/                  # quick unit tests
+tests/run-integration.sh     # the real scripts under BusyBox in alpine (needs Docker)
+shellcheck entrypoint.sh scripts/*.sh config/*.sh
 ```
 
 ## Architecture
@@ -28,6 +30,8 @@ cd tests && ./run-tests.sh
   - `dual-executor.sh` — Shared locking, backup, prune, and notification handler
   - `exhaustive-prune.sh` — Weekly deep prune that reclaims storage by scanning all chunks
   - `monthly-integrity-check.sh` — Monthly verification of all backup chunks
+  - `stall-guard.sh` — Kills a duplicacy run that stopped making progress
+  - All of them also ship in the image under `/usr/local/share/duplicacy-cli-cron/`
 - `config/` — Configuration templates and filter files
 - `tests/` — Test suite
 - `docs/` — Documentation and guides

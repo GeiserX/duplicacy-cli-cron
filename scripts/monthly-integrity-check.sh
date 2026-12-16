@@ -1,12 +1,20 @@
 #!/usr/bin/env sh
+# shellcheck shell=busybox
 set -eu
 set -o pipefail
 
 # Monthly integrity check: verify all backup chunks exist and are valid.
+#
+#   REPO_DIRS  – where to look for repositories (a .duplicacy folder), as shell
+#                globs (default "/local_shares/*/ /local_*/ /boot_usb/")
+#   MAINT_LOCK – flock file shared with the daily and weekly prunes
+#                (default /tmp/duplicacy-maintenance.lock)
 
 MACHINENAME="${HOST:-$(hostname)}"
 SHOUTRRR_URL="${SHOUTRRR_URL:-}"
 THREADS="${DUPLICACY_THREADS:-4}"
+REPO_DIRS="${REPO_DIRS:-/local_shares/*/ /local_*/ /boot_usb/}"
+MAINT_LOCK="${MAINT_LOCK:-/tmp/duplicacy-maintenance.lock}"
 
 notify() { [ -n "$SHOUTRRR_URL" ] && /usr/local/bin/shoutrrr send -u "$SHOUTRRR_URL" -m "$1" || true; }
 
@@ -14,28 +22,54 @@ notify() { [ -n "$SHOUTRRR_URL" ] && /usr/local/bin/shoutrrr send -u "$SHOUTRRR_
 # dead-socket wedge that cost a Multimedia backup 20.5 h on 2026-10-18.
 if [ -f /config/stall-guard.sh ]; then
   . /config/stall-guard.sh
+elif [ -f /usr/local/share/duplicacy-cli-cron/stall-guard.sh ]; then
+  . /usr/local/share/duplicacy-cli-cron/stall-guard.sh
 else
-  echo "WARNING: /config/stall-guard.sh is missing; a wedged check will not be killed"
+  echo "WARNING: stall-guard.sh is missing; a wedged check will not be killed"
   run_guarded() { shift; "$@"; }
   stop_guarded() { :; }
 fi
 
+# First value of a "key": "value" pair in a preferences file, or nothing.
+# Never fails: a half-initialised repository must not stop the whole run.
+pref_value() {
+  sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" "$2" 2>/dev/null | head -1 || true
+}
+
 # Ctrl-C has to reach the guarded duplicacy child; see stop_guarded.
 trap 'stop_guarded; exit 130' INT TERM
 
-RESULTS=""
+# A prune deletes chunks before it deletes the revisions that used them, so a
+# check running beside an exclusive prune reports missing chunks that are not a
+# real fault. Wait for the box's maintenance lock (MAINT_LOCK in
+# dual-executor.sh); while this check holds it, daily prunes run non-exclusive.
+exec 9>>"$MAINT_LOCK"
+if ! flock -n 9; then
+  echo "Waiting for the maintenance lock $MAINT_LOCK..."
+  flock 9
+fi
 
-# --- Duplicacy chunk verification ---
-# Discover repos from both path layouts:
-#   Unraid servers: /local_shares/Multimedia/, /local_shares/appdata/, etc.
-#   Pis/CT:         /local_etc/, /local_home/, /local_tailscale/, etc.
-for REPO_DIR in /local_shares/*/ /local_*/; do
+RESULTS=""
+SEEN=""
+
+for REPO_DIR in $REPO_DIRS; do
+  REPO_DIR="${REPO_DIR%/}/"
   [ -d "${REPO_DIR}.duplicacy" ] || continue
+  case "$SEEN" in *"|${REPO_DIR}|"*) continue ;; esac  # matched by two globs
+  SEEN="${SEEN}|${REPO_DIR}|"
 
   # Read storage name from preferences (authoritative -- directory basename may differ)
-  STORAGENAME=$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${REPO_DIR}.duplicacy/preferences" | head -1)
-  [ -z "$STORAGENAME" ] && continue
-  cd "$REPO_DIR"
+  PREFS="${REPO_DIR}.duplicacy/preferences"
+  STORAGENAME=$(pref_value name "$PREFS")
+  if [ -z "$STORAGENAME" ]; then
+    echo "WARNING: ${PREFS} is missing or names no storage; skipping ${REPO_DIR}"
+    RESULTS="${RESULTS}\n⚠️ ${REPO_DIR}: skipped (no storage in .duplicacy/preferences)"
+    continue
+  fi
+  if ! cd "$REPO_DIR" 2>/dev/null; then
+    RESULTS="${RESULTS}\n🚨 ${STORAGENAME}: check FAILED (cannot enter ${REPO_DIR})"
+    continue
+  fi
   echo "=== Check: ${STORAGENAME} ==="
   if run_guarded "${STORAGENAME} check" \
        duplicacy check -storage "$STORAGENAME" -threads "$THREADS" 2>&1; then
@@ -45,17 +79,10 @@ for REPO_DIR in /local_shares/*/ /local_*/; do
   fi
 done
 
-# Check boot USB repo
-if [ -d "/boot_usb/.duplicacy" ]; then
-  cd /boot_usb
-  echo "=== Check: boot ==="
-  if run_guarded "boot check" \
-       duplicacy check -storage "boot" -threads "$THREADS" 2>&1; then
-    RESULTS="${RESULTS}\n✅ boot: check OK"
-  else
-    RESULTS="${RESULTS}\n🚨 boot: check FAILED"
-  fi
-fi
+flock -u 9 2>/dev/null || true
+
+# A report with no repository in it means the mounts or REPO_DIRS are wrong.
+[ -n "$RESULTS" ] || RESULTS="\n⚠️ no repositories found in ${REPO_DIRS}"
 
 # Garage scrubs its own blocks on its own schedule (see `garage worker get` on a node). The trigger that
 # used to live here needed an admin token this container never had; its failure aborted the

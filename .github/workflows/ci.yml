@@ -22,6 +22,25 @@ jobs:
           sudo /tmp/bats/install.sh /usr/local
       - run: bats tests/
 
+  integration:
+    # The real scripts under BusyBox in alpine, with duplicacy, shoutrrr, date
+    # and crond stubbed. Unlike tests/*.bats, these break when a script does.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: tests/run-integration.sh
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Pinned image: the runner's own shellcheck may predate the busybox dialect
+      # the scripts declare (# shellcheck shell=busybox).
+      - name: shellcheck
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0 \
+            entrypoint.sh scripts/*.sh config/*.sh tests/run-integration.sh
+
   timezone:
     # Guards against the tzdata regression: the TZ env var is silently ignored
     # on Alpine unless tzdata is installed, which makes crond fire every job at

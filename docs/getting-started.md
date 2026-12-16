@@ -69,9 +69,11 @@ THREADS_OVERRIDE="8"
 ```
 
 Place `dual-executor.sh` and `stall-guard.sh` in the config volume, then create
-one wrapper per repo. Both files are needed: without `stall-guard.sh` the
-executor falls back to running backups unguarded, so a backup that wedges on a
-dead connection is never killed.
+one wrapper per repo. If `stall-guard.sh` is not in `/config`, the executor uses
+the copy shipped in the image (`/usr/local/share/duplicacy-cli-cron/`), so a
+backup that wedges on a dead connection is still killed. You can also copy the
+scripts out of the running container instead of a checkout:
+`docker exec duplicacy-cli-cron cat /usr/local/share/duplicacy-cli-cron/dual-executor.sh`.
 
 ```bash
 # Copy the executor and its stall guard to the config volume

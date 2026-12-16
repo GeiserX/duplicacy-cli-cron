@@ -1,0 +1,28 @@
+name: Stall guard
+# tests/stall-guard-test.sh waits out real stall windows, so it takes about ten
+# minutes. It runs only when the guard or its test changes.
+on:
+  push:
+    branches: [main]
+    paths: [scripts/stall-guard.sh, tests/stall-guard-test.sh, .github/workflows/stall-guard.yml]
+  pull_request:
+    branches: [main]
+    paths: [scripts/stall-guard.sh, tests/stall-guard-test.sh, .github/workflows/stall-guard.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stall-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the guard's controls under BusyBox
+        run: |
+          docker run --rm -v "$PWD:/src:ro" alpine:3.25 sh -c '
+            mkdir -p /config &&
+            cp /src/scripts/stall-guard.sh /config/ &&
+            cp /bin/busybox /usr/local/bin/duplicacy &&
+            sh /src/tests/stall-guard-test.sh'
