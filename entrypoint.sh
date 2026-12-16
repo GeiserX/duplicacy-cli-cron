@@ -40,6 +40,68 @@ check_schedule() {
     echo "ERROR: ${_cs_name}='${_cs_value}' must have 5 fields (minute hour day month weekday), got $#" >&2
     exit 1
   fi
+  _cs_idx=0
+  for _cs_field in "$@"; do
+    _cs_idx=$((_cs_idx + 1))
+    case "$_cs_idx" in
+      1) _cs_min=0; _cs_max=59 ;;
+      2) _cs_min=0; _cs_max=23 ;;
+      3) _cs_min=1; _cs_max=31 ;;
+      4) _cs_min=1; _cs_max=12 ;;
+      5) _cs_min=0; _cs_max=7 ;;
+    esac
+    _cs_rest="$_cs_field"
+    while :; do
+      case "$_cs_rest" in
+        *,*) _cs_item="${_cs_rest%%,*}"; _cs_rest="${_cs_rest#*,}" ;;
+        *)   _cs_item="$_cs_rest"; _cs_rest="" ;;
+      esac
+      if [ -z "$_cs_item" ]; then
+        echo "ERROR: ${_cs_name}='${_cs_value}' has an empty list entry in field ${_cs_idx}" >&2
+        exit 1
+      fi
+      _cs_base="$_cs_item"
+      _cs_step=""
+      case "$_cs_item" in
+        */*/*)
+          echo "ERROR: ${_cs_name}='${_cs_value}' has invalid step syntax '${_cs_item}' in field ${_cs_idx}" >&2
+          exit 1 ;;
+        */*)
+          _cs_base="${_cs_item%%/*}"
+          _cs_step="${_cs_item#*/}"
+          case "$_cs_step" in
+            ''|*[!0-9]*)
+              echo "ERROR: ${_cs_name}='${_cs_value}' has invalid step '${_cs_step}' in field ${_cs_idx}" >&2
+              exit 1 ;;
+          esac
+          if [ "$_cs_step" -lt 1 ]; then
+            echo "ERROR: ${_cs_name}='${_cs_value}' step must be >= 1 in field ${_cs_idx}" >&2
+            exit 1
+          fi ;;
+      esac
+      case "$_cs_base" in
+        '*') ;;
+        *-*)
+          _cs_lo="${_cs_base%%-*}"
+          _cs_hi="${_cs_base#*-}"
+          case "$_cs_lo" in ''|*[!0-9]*) echo "ERROR: ${_cs_name}='${_cs_value}' has invalid range '${_cs_base}' in field ${_cs_idx}" >&2; exit 1 ;; esac
+          case "$_cs_hi" in ''|*[!0-9]*) echo "ERROR: ${_cs_name}='${_cs_value}' has invalid range '${_cs_base}' in field ${_cs_idx}" >&2; exit 1 ;; esac
+          if [ "$_cs_lo" -lt "$_cs_min" ] || [ "$_cs_hi" -gt "$_cs_max" ] || [ "$_cs_lo" -gt "$_cs_hi" ]; then
+            echo "ERROR: ${_cs_name}='${_cs_value}' range '${_cs_base}' out of bounds (${_cs_min}-${_cs_max}) in field ${_cs_idx}" >&2
+            exit 1
+          fi ;;
+        ''|*[!0-9]*)
+          echo "ERROR: ${_cs_name}='${_cs_value}' has invalid value '${_cs_base}' in field ${_cs_idx}" >&2
+          exit 1 ;;
+        *)
+          if [ "$_cs_base" -lt "$_cs_min" ] || [ "$_cs_base" -gt "$_cs_max" ]; then
+            echo "ERROR: ${_cs_name}='${_cs_value}' value '${_cs_base}' out of bounds (${_cs_min}-${_cs_max}) in field ${_cs_idx}" >&2
+            exit 1
+          fi ;;
+      esac
+      [ -n "$_cs_rest" ] || break
+    done
+  done
 }
 
 check_schedule CRON_15MIN "$CRON_15MIN"

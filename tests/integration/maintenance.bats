@@ -66,8 +66,14 @@ setup() {
 
 @test "weekly: waits for the maintenance lock" {
   make_repo /local_shares/appdata appdata
-  flock /tmp/stub-maint.lock sleep 2 &
-  sleep 0.5
+  rm -f "$STUB/lock-ready"
+  flock /tmp/stub-maint.lock sh -c 'touch "$1"; sleep 2' _ "$STUB/lock-ready" &
+  _tries=0
+  while [ ! -f "$STUB/lock-ready" ]; do
+    _tries=$((_tries + 1))
+    [ "$_tries" -lt 50 ] || false
+    sleep 0.1
+  done
   start=$(date +%s)
   MAINT_LOCK=/tmp/stub-maint.lock run sh "$SRC/scripts/exhaustive-prune.sh"
   [ $(( $(date +%s) - start )) -ge 1 ]

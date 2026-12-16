@@ -86,8 +86,9 @@ for REPO_DIR in $REPO_DIRS; do
   REPO_DIR="${REPO_DIR%/}/"
   [ -d "${REPO_DIR}.duplicacy" ] || continue
   PREFS="${REPO_DIR}.duplicacy/preferences"
-  # Read storage name and snapshot ID from preferences (authoritative -- directory basename may differ)
+  # Read storage name, backend URL and snapshot ID from preferences (authoritative -- directory basename may differ)
   STORAGENAME=$(pref_value name "$PREFS")
+  STORAGEURL=$(pref_value storage "$PREFS")
   SNAPID=$(pref_value id "$PREFS")
   if [ -z "$STORAGENAME" ]; then
     echo "WARNING: ${PREFS} is missing or names no storage; skipping ${REPO_DIR}"
@@ -98,14 +99,15 @@ for REPO_DIR in $REPO_DIRS; do
     *"|${REPO_DIR}
 "*) continue ;;  # the same folder matched by two globs
   esac
-  REPOS="${REPOS}${STORAGENAME}|${SNAPID:-$STORAGENAME}|${REPO_DIR}
+  REPOS="${REPOS}${STORAGENAME}|${STORAGEURL}|${SNAPID:-$STORAGENAME}|${REPO_DIR}
 "
 done
 
-for STORAGENAME in $(printf '%s' "$REPOS" | awk -F'|' '!seen[$1]++ {print $1}'); do
-  REPO_DIR=$(printf '%s' "$REPOS" | awk -F'|' -v s="$STORAGENAME" '$1 == s {print $3; exit}')
+while IFS='|' read -r STORAGENAME STORAGEURL; do
+  [ -n "$STORAGENAME" ] || continue
+  REPO_DIR=$(printf '%s' "$REPOS" | awk -F'|' -v s="$STORAGENAME" -v u="$STORAGEURL" '$1 == s && $2 == u {print $4; exit}')
   LOCKS_OK=1
-  for SNAPID in $(printf '%s' "$REPOS" | awk -F'|' -v s="$STORAGENAME" '$1 == s {print $2}'); do
+  for SNAPID in $(printf '%s' "$REPOS" | awk -F'|' -v s="$STORAGENAME" -v u="$STORAGEURL" '$1 == s && $2 == u {print $3}'); do
     wait_for_lock "$SNAPID" || { LOCKS_OK=0; break; }
   done
   if [ "$LOCKS_OK" -ne 1 ]; then
@@ -124,7 +126,9 @@ for STORAGENAME in $(printf '%s' "$REPOS" | awk -F'|' '!seen[$1]++ {print $1}');
   else
     RESULTS="${RESULTS}\n🚨 ${STORAGENAME}: exhaustive prune FAILED"
   fi
-done
+done <<EOF
+$(printf '%s' "$REPOS" | awk -F'|' 'NF >= 4 && !seen[$1 "|" $2]++ {print $1 "|" $2}')
+EOF
 
 flock -u 9 2>/dev/null || true
 

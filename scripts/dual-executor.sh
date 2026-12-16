@@ -90,19 +90,21 @@ case "$PRUNE_KEEP" in
 esac
 if [ "$_keep_ok" -eq 1 ]; then
   _want=flag
+  _keep_count=0
   for _tok in $PRUNE_KEEP; do
     if [ "$_want" = flag ]; then
       [ "$_tok" = "-keep" ] || { _keep_ok=0; break; }
       _want=value
     else
       case "$_tok" in
-        [0-9]*:[0-9]*) case "$_tok" in *:*:*) _keep_ok=0; break ;; esac ;;
+        *[!0-9:]*|*:*:*) _keep_ok=0; break ;;
+        [0-9]*:[0-9]*) _keep_count=$((_keep_count + 1)) ;;
         *) _keep_ok=0; break ;;
       esac
       _want=flag
     fi
   done
-  [ "$_want" = flag ] || _keep_ok=0
+  [ "$_want" = flag ] && [ "$_keep_count" -ge 1 ] || _keep_ok=0
 fi
 [ "$_keep_ok" -eq 1 ] || { echo "PRUNE_KEEP must be one or more '-keep <n>:<m>' pairs" >&2; exit 2; }
 
