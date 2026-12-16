@@ -55,7 +55,9 @@ WORKDIR /config
 # ca-certificates-bundle 20261020 drops the compromised eMudhra intermediates
 # from the system bundle that wget reads; the base image ships an older one,
 # and the floor fails the build rather than ship it from a stale mirror.
-RUN apk update && apk add --no-cache 'ca-certificates-bundle>=20261020-r0' \
+# --no-cache fetches a fresh index on its own; a separate `apk update` would only
+# leave a stale copy of it in /var/cache/apk inside the image.
+RUN apk add --no-cache 'ca-certificates-bundle>=20261020-r0' \
     busybox-openrc \
     wget \
     tar \
@@ -70,5 +72,11 @@ RUN mkdir -p /etc/periodic/15min /etc/periodic/hourly /etc/periodic/daily /etc/p
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
+
+# The scripts ship in the image too. The executor and the weekly and monthly
+# jobs fall back to this stall-guard.sh when /config has none, and the rest can
+# be copied out of a running container instead of from a checkout:
+#   docker exec duplicacy-cli-cron ls /usr/local/share/duplicacy-cli-cron
+COPY scripts/ /usr/local/share/duplicacy-cli-cron/
 
 CMD ["/entrypoint.sh"]
