@@ -2,7 +2,8 @@
 
 ## Backup skipped every day ("previous run still in progress")
 
-A stale lock file may be left behind if the container was restarted mid-backup. Remove it manually:
+The container removes stale lock files when it starts, so a restart clears a
+lock left by a run it killed. To clear one without a restart:
 
 ```bash
 docker exec duplicacy-cli-cron rm -f /tmp/duplicacy-<SNAPSHOTID>.lock
@@ -23,6 +24,17 @@ If missing, re-run the initialization script:
 ```bash
 docker exec duplicacy-cli-cron sh /config/config-s3.sh
 ```
+
+## Container keeps restarting with "must have 5 fields"
+
+A `CRON_*` variable is malformed. Use five fields (`0 2 * * *`), an `@daily`-style
+shortcut, or `off`. The container refuses to start rather than silently never
+running that schedule.
+
+## "Backup not started: ... is missing or not mounted"
+
+The wrapper's `REPO_DIR` does not exist inside the container. Check the volume
+mounts in your compose file and the path in the wrapper.
 
 ## Container logs show no cron output
 
