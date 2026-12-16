@@ -1,0 +1,3 @@
+# The scripts source stall-guard.sh by its absolute path inside the image
+# (/config or /usr/local/share/duplicacy-cli-cron), which shellcheck cannot follow.
+disable=SC1091

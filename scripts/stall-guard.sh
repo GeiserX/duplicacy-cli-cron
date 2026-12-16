@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+# shellcheck shell=busybox
 # ───────── stall guard ───────────────────────────────────────────────────────
 # Duplicacy puts no timeout on its S3 connections. When the network drops in the
 # middle of a transfer, the uploader goroutines block on sockets that will never
