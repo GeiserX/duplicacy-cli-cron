@@ -19,8 +19,11 @@ reset_world() {
 echo "$*" >> /stub/calls
 case "$1" in
   backup)
-    # How many other duplicacy processes run beside this backup.
-    pgrep -x duplicacy | grep -vx "$$" | wc -l | tr -d ' ' >> /stub/others
+    # How many "slowhold" duplicacy processes (a previous run's child) are
+    # still alive beside this backup. Matched by command line: children this
+    # stub forks carry the comm name "duplicacy" until they exec, so counting
+    # by name would race with this very pipeline.
+    pgrep -f '[s]lowhold' | wc -l | tr -d ' ' >> /stub/others
     echo "Storage set to minio://garage@127.0.0.1:9000/bucket/host/x"
     n=$(grep -c '^backup' /stub/calls)
     rc=$(sed -n "${n}p" /stub/backup_rc 2>/dev/null)
